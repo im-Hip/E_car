@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EV Route Planner</title>
+    <style>
+        body { font-family: Arial; margin: 30px; }
+        input { padding: 6px; margin: 5px; width: 250px; }
+        button { padding: 10px 20px; }
+        .result { margin-top: 30px; }
+        .box { background:#f0f0f0; padding:10px; margin:10px 0; }
+    </style>
+</head>
+<body>
+
+<h2>EV Route Planner</h2>
+
+<form method="POST">
+    <h3>Nhập vị trí</h3>
+    <input name="latA" placeholder="Lat điểm A" required><br>
+    <input name="lonA" placeholder="Lon điểm A" required><br>
+    <input name="latB" placeholder="Lat điểm B" required><br>
+    <input name="lonB" placeholder="Lon điểm B" required><br>
+
+    <h3>Thông tin xe</h3>
+    <input name="consumption" placeholder="Mức tiêu hao (kWh/100km)" required><br>
+    <input name="battery" placeholder="Pin hiện tại (kWh)" required><br>
+
+    <button type="submit">Tìm đường</button>
+</form>
+
+{% if result %}
+<div class="result">
+{% if result.error %}
+    <div class="box" style="background:#ffd2d2;">{{ result.message }}</div>
+{% else %}
+    <div class="box">
+        <p>Quãng đường: {{ result.distance }} km</p>
+        <p>Thời gian lái: {{ result.drive_time }} phút</p>
+        <p>Thời gian sạc: {{ result.charge_time }} phút</p>
+        <p><b>Tổng thời gian: {{ result.total_time }} phút</b></p>
+    </div>
+
+    <h3>Chi tiết</h3>
+    <ul>
+        {% for a in result.actions %}
+        <li>{{ a }}</li>
+        {% endfor %}
+    </ul>
+
+    <h3>Bản đồ</h3>
+    <iframe src="/static/ev_route_map.html" width="100%" height="600"></iframe>
+{% endif %}
+</div>
+{% endif %}
+
+</body>
+</html>
