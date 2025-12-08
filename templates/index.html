@@ -3,55 +3,189 @@
 <head>
     <title>EV Route Planner</title>
     <style>
-        body { font-family: Arial; margin: 30px; }
-        input { padding: 6px; margin: 5px; width: 250px; }
-        button { padding: 10px 20px; }
-        .result { margin-top: 30px; }
-        .box { background:#f0f0f0; padding:10px; margin:10px 0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { font-size: 24px; color: #333; }
+        .station-mgmt a { padding: 10px 20px; background: #28a745; color: white; text-decoration: none; border-radius: 4px; display: inline-block; }
+        .station-mgmt a:hover { background: #218838; }
+        
+        .main-layout { display: grid; grid-template-columns: 350px 1fr; gap: 20px; }
+        
+        .form-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); height: fit-content; }
+        .form-section h3 { font-size: 16px; margin-bottom: 15px; color: #333; }
+        .form-section h4 { font-size: 14px; margin-top: 15px; margin-bottom: 10px; color: #666; display: flex; align-items: center; gap: 8px; }
+        
+        .input-group { position: relative; margin-bottom: 10px; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+        input:focus { outline: none; border-color: #007bff; box-shadow: 0 0 4px rgba(0,123,255,0.2); }
+        
+        .clear-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #999; cursor: pointer; font-size: 18px; padding: 4px; display: none; }
+        .input-group input:not(:placeholder-shown) ~ .clear-btn { display: block; }
+        .clear-btn:hover { color: #333; }
+        
+        button[type="submit"] { width: 100%; padding: 12px; background: #007bff; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin-top: 5px; }
+        button[type="submit"]:hover { background: #0056b3; }
+        
+        .result-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .result-header { font-size: 14px; font-weight: bold; color: #555; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        
+        .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .metric-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .metric-label { font-weight: 600; color: #666; }
+        .metric-value { color: #007bff; font-weight: bold; }
+        
+        .total-time { padding: 15px; background: #f0f8ff; border-left: 4px solid #007bff; border-radius: 4px; margin-bottom: 15px; }
+        .total-time .label { color: #666; font-size: 13px; }
+        .total-time .value { font-size: 24px; font-weight: bold; color: #007bff; }
+        
+        .actions-title { font-weight: bold; font-size: 14px; margin-top: 15px; margin-bottom: 10px; }
+        .actions-list { list-style: none; }
+        .actions-list li { padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #555; }
+        
+        .map-container { height: 600px; border-radius: 8px; overflow: hidden; margin-top: 15px; }
+        .map-container iframe { width: 100%; height: 100%; border: none; }
+        
+        .error-box { background: #f8d7da; color: #721c24; padding: 15px; border-radius: 4px; border: 1px solid #f5c6cb; }
+        
+        .default-map-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .default-map-box .title { font-size: 16px; font-weight: bold; margin-bottom: 10px; }
+        .default-map-box .subtitle { color: #666; font-size: 13px; margin-bottom: 15px; }
     </style>
 </head>
 <body>
 
-<h2>EV Route Planner</h2>
-
-<form method="POST">
-    <h3>Nhập vị trí</h3>
-    <input name="latA" placeholder="Lat điểm A" required><br>
-    <input name="lonA" placeholder="Lon điểm A" required><br>
-    <input name="latB" placeholder="Lat điểm B" required><br>
-    <input name="lonB" placeholder="Lon điểm B" required><br>
-
-    <h3>Thông tin xe</h3>
-    <input name="consumption" placeholder="Mức tiêu hao (kWh/100km)" required><br>
-    <input name="battery" placeholder="Pin hiện tại (kWh)" required><br>
-
-    <button type="submit">Tìm đường</button>
-</form>
-
-{% if result %}
-<div class="result">
-{% if result.error %}
-    <div class="box" style="background:#ffd2d2;">{{ result.message }}</div>
-{% else %}
-    <div class="box">
-        <p>Quãng đường: {{ result.distance }} km</p>
-        <p>Thời gian lái: {{ result.drive_time }} phút</p>
-        <p>Thời gian sạc: {{ result.charge_time }} phút</p>
-        <p><b>Tổng thời gian: {{ result.total_time }} phút</b></p>
+<div class="container">
+    <div class="header">
+        <h1>🚗 EV Route Planner</h1>
+        <div class="station-mgmt">
+            <a href="/stations">🔌 Quản Lý Trạm Sạc</a>
+        </div>
     </div>
 
-    <h3>Chi tiết</h3>
-    <ul>
-        {% for a in result.actions %}
-        <li>{{ a }}</li>
-        {% endfor %}
-    </ul>
+    <div class="main-layout">
+        <!-- Left Panel: Form -->
+        <div class="form-section">
+            <h3>📍 Nhập thông tin</h3>
+            <form method="POST" id="routeForm">
+                <h4>📍 Vị trí</h4>
+                <div class="input-group">
+                    <input name="latA" placeholder="Lat điểm A" type="text" required>
+                    <button type="button" class="clear-btn" onclick="clearInput(this)">✕</button>
+                </div>
+                <div class="input-group">
+                    <input name="lonA" placeholder="Lon điểm A" type="text" required>
+                    <button type="button" class="clear-btn" onclick="clearInput(this)">✕</button>
+                </div>
+                <div class="input-group">
+                    <input name="latB" placeholder="Lat điểm B" type="text" required>
+                    <button type="button" class="clear-btn" onclick="clearInput(this)">✕</button>
+                </div>
+                <div class="input-group">
+                    <input name="lonB" placeholder="Lon điểm B" type="text" required>
+                    <button type="button" class="clear-btn" onclick="clearInput(this)">✕</button>
+                </div>
 
-    <h3>Bản đồ</h3>
-    <iframe src="/static/ev_route_map.html" width="100%" height="600"></iframe>
-{% endif %}
+                <h4>⚡ Thông tin xe</h4>
+                <div class="input-group">
+                    <input name="consumption" placeholder="Mức tiêu hao (kWh/100km)" type="text" required>
+                    <button type="button" class="clear-btn" onclick="clearInput(this)">✕</button>
+                </div>
+                <div class="input-group">
+                    <input name="battery" placeholder="Pin hiện tại (kWh)" type="text" required>
+                    <button type="button" class="clear-btn" onclick="clearInput(this)">✕</button>
+                </div>
+
+                <button type="submit">🔍 Tìm đường</button>
+            </form>
+
+            <!-- Results in sidebar -->
+            {% if result %}
+            <div style="margin-top: 20px;">
+                {% if result.error %}
+                <div class="error-box">
+                    <strong>❌ Lỗi:</strong> {{ result.message }}
+                </div>
+                {% else %}
+                {% set best_route = result.routes[0] %}
+                <div class="result-header">✔️ Kết quả tìm kiếm</div>
+                
+                <div class="metrics">
+                    <div class="metric-item">
+                        <span class="metric-label">📏 Quãng đường:</span>
+                        <span class="metric-value">{{ best_route.distance }} km</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">🚗 Thời gian lái:</span>
+                        <span class="metric-value">{{ best_route.drive_time }} phút</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">⚡ Thời gian sạc:</span>
+                        <span class="metric-value">{{ best_route.charge_time }} phút</span>
+                    </div>
+                </div>
+                
+                <div class="total-time">
+                    <div class="label">⏱️ Tổng thời gian:</div>
+                    <div class="value">{{ best_route.total_time }} phút</div>
+                </div>
+                
+                <div class="actions-title">📝 Chi tiết lộ trình:</div>
+                <ul class="actions-list">
+                    {% for action in best_route.actions %}
+                    <li>{{ action }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Panel: Map -->
+        <div>
+            {% if result and not result.error %}
+            <div class="result-section">
+                <div class="map-container">
+                    <iframe src="/static/ev_route_map_1.html"></iframe>
+                </div>
+            </div>
+            {% else %}
+            <div class="default-map-box">
+                <div class="title">🗺️ Bản đồ các trạm sạc</div>
+                <div class="subtitle">Nhập điểm xuất phát, điểm đến và thông tin xe để tìm lộ trình tối ưu</div>
+                <div class="map-container">
+                    <iframe src="/static/ev_route_map.html"></iframe>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
 </div>
-{% endif %}
+
+<script>
+function clearInput(btn) {
+    const input = btn.previousElementSibling;
+    input.value = '';
+    input.focus();
+    btn.style.display = 'none';
+}
+
+// Show/hide clear button when input changes
+document.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', function() {
+        const clearBtn = this.nextElementSibling;
+        if (clearBtn && clearBtn.classList.contains('clear-btn')) {
+            clearBtn.style.display = this.value ? 'block' : 'none';
+        }
+    });
+    // Initial check
+    const clearBtn = input.nextElementSibling;
+    if (clearBtn && clearBtn.classList.contains('clear-btn')) {
+        clearBtn.style.display = input.value ? 'block' : 'none';
+    }
+});
+</script>
 
 </body>
 </html>

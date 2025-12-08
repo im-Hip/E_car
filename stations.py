@@ -1,13 +1,70 @@
 # stations.py
 import math
+import json
+import os
 from functools import lru_cache
 
-STATIONS = [
-    {"name": "S1", "lat": 10.780398, "lon": 106.685717, "power": 50},
-    {"name": "S2", "lat": 10.800000, "lon": 106.670000, "power": 50},
-    {"name": "S3", "lat": 10.820000, "lon": 106.690000, "power": 150},
-    # bạn có thể thêm nhiều trạm ở đây
-]
+STATIONS_FILE = "stations_data.json"
+
+def load_stations():
+    """Load stations from JSON file or create default"""
+    if os.path.exists(STATIONS_FILE):
+        with open(STATIONS_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    else:
+        # Default stations
+        default = [
+            {"name": "S1", "lat": 10.780398, "lon": 106.685717, "power": 50},
+            {"name": "S2", "lat": 10.800000, "lon": 106.670000, "power": 50},
+            {"name": "S3", "lat": 10.820000, "lon": 106.690000, "power": 150},
+        ]
+        save_stations(default)
+        return default
+
+def save_stations(stations):
+    """Save stations to JSON file"""
+    with open(STATIONS_FILE, "w", encoding="utf-8") as f:
+        json.dump(stations, f, indent=2, ensure_ascii=False)
+
+def add_station(name, lat, lon, power):
+    """Add new station"""
+    try:
+        lat = float(lat)
+        lon = float(lon)
+    except ValueError:
+        raise ValueError("Vĩ độ và Kinh độ phải là số thập phân (VD: 10.773470)")
+    
+    stations = load_stations()
+    station = {"name": name, "lat": lat, "lon": lon, "power": power}
+    stations.append(station)
+    save_stations(stations)
+    return station
+
+def update_station(index, name, lat, lon, power):
+    """Update existing station"""
+    try:
+        lat = float(lat)
+        lon = float(lon)
+    except ValueError:
+        raise ValueError("Vĩ độ và Kinh độ phải là số thập phân (VD: 10.773470)")
+    
+    stations = load_stations()
+    if 0 <= index < len(stations):
+        stations[index] = {"name": name, "lat": lat, "lon": lon, "power": power}
+        save_stations(stations)
+        return True
+    return False
+
+def delete_station(index):
+    """Delete station"""
+    stations = load_stations()
+    if 0 <= index < len(stations):
+        stations.pop(index)
+        save_stations(stations)
+        return True
+    return False
+
+STATIONS = load_stations()
 
 def haversine(lat1, lon1, lat2, lon2):
     R = 6371
@@ -66,17 +123,20 @@ def is_in_bbox(s, bbox):
     minlat, minlon, maxlat, maxlon = bbox
     return minlat <= s['lat'] <= maxlat and minlon <= s['lon'] <= maxlon
 
-def top_k_stations_by_route_distance(route, k=3):
+def top_k_stations_by_route_distance(route, k=3, stations=None):
     """
     Trả về top-k stations tính theo khoảng cách tối thiểu tới route (haversine-based).
     RẤT NHANH, không gọi OSRM.
     """
+    if stations is None:
+        stations = load_stations()  # Load từ file nếu không được truyền vào
+    
     # nhanh: compute min haversine distance to sampled points of route
     # sample route: take every Nth point if route lớn
     n = max(1, len(route) // 200)  # sample down if route has many points
     sampled = route[::n]
     results = []
-    for s in STATIONS:
+    for s in stations:
         # first quick bbox check to skip stations very far from route polyline
         bbox = route_bbox(route, pad_km=5.0)  # wide pad to not drop good ones
         if not is_in_bbox(s, bbox):
